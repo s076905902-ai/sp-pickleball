@@ -74,17 +74,32 @@ export function buildBreadcrumbItems(
   };
 }
 
-/** Strip HTML tags and decode common entities for use in meta tags */
+const textEntities: Record<string, string> = {
+  lt: "<",
+  gt: ">",
+  amp: "&",
+  nbsp: " ",
+  quot: '"',
+  apos: "'",
+};
+
+/** Make a plain-text excerpt from imported HTML for metadata and structured data. */
 export function stripHtml(html: string | null | undefined): string {
   if (!html) return "";
   return html
-    .replace(/<[^>]+>/g, " ")         // remove tags
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&amp;/g, "&")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&quot;/g, '"')
-    .replace(/\s+/g, " ")             // collapse whitespace
+    .replace(/&([a-z]+|#x[\da-f]+|#\d+);/gi, (entity, name: string) => {
+      const key = name.toLowerCase();
+      if (!key.startsWith("#")) return Object.hasOwn(textEntities, key) ? textEntities[key] : entity;
+      const isHex = key.startsWith("#x");
+      const codePoint = Number.parseInt(key.slice(isHex ? 2 : 1), isHex ? 16 : 10);
+      const isSurrogate = codePoint >= 0xd800 && codePoint <= 0xdfff;
+      return codePoint > 0 && codePoint <= 0x10ffff && !isSurrogate ? String.fromCodePoint(codePoint) : entity;
+    })
+    .replace(/<!--[\s\S]*?(?:-->|$)/g, " ")
+    .replace(/<(script|style)\b[^>]*>[\s\S]*?(?:<\/\1\s*>|$)/gi, " ")
+    .replace(/<\/?[a-z](?:[^<>"']|"[^"]*"|'[^']*')*>/gi, " ")
+    .replace(/<\/?[a-z][^<>]*$/gi, " ")
+    .replace(/\s+/g, " ")
     .trim();
 }
 

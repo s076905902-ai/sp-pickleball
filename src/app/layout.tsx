@@ -4,6 +4,7 @@ import "./globals.css";
 import { SITE_NAME, SITE_DESCRIPTION, SITE_URL } from "@/lib/seo";
 import { organizationSchema, webSiteSchema } from "@/lib/schema-markup";
 import AnalyticsScripts from "@/components/seo/AnalyticsScripts";
+import JsonLd from "@/components/seo/JsonLd";
 import { Toaster } from "@/components/ui/toaster";
 
 const inter = Inter({
@@ -34,14 +35,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="zh-TW" className={inter.variable}>
       <head>
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema()) }}
-        />
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(webSiteSchema()) }}
-        />
+        <JsonLd schema={[organizationSchema(), webSiteSchema()]} />
         <AnalyticsScripts />
       </head>
       <body className="min-h-screen bg-background font-sans antialiased">
