@@ -34,14 +34,21 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     where: { slug },
     include: { brand: true, category: true },
   });
-  if (!product) return {};
+  if (!product || product.status !== "PUBLISHED") return {};
   const seoMeta = await prisma.seoMeta.findUnique({ where: { entityId: product.id } });
+  const specifications = [
+    product.weight ? `重量 ${product.weight}g` : null,
+    product.thickness ? `厚度 ${product.thickness}mm` : null,
+  ].filter(Boolean);
+  const summary = [
+    `${product.name}。`,
+    specifications.length ? `${specifications.join("、")}。` : "",
+    stripHtml(product.description),
+  ].filter(Boolean).join(" ");
+  const description = stripHtml(seoMeta?.description) || summary;
   return buildMetadata({
-    title: seoMeta?.title ?? `${product.name} — ${product.brand.name} 匹克球拍`,
-    description: stripHtml(
-      seoMeta?.description ??
-      `${product.name} 評測規格：重量 ${product.weight ?? "—"}g、厚度 ${product.thickness ?? "—"}mm。${product.description?.slice(0, 100) ?? ""}`
-    ),
+    title: seoMeta?.title ?? `${product.name} — ${product.brand.name} ${product.category.name}`,
+    description: Array.from(description).slice(0, 160).join("").trimEnd(),
     canonical: `/products/${slug}`,
     ogImage: seoMeta?.ogImage ?? product.mainImage ?? undefined,
     type: "product",
@@ -94,7 +101,7 @@ export default async function ProductPage({ params }: PageProps) {
     productSchema({
       name: product.name,
       slug: product.slug,
-      description: product.description,
+      description: stripHtml(product.description) || undefined,
       price: Number(product.price),
       salePrice: product.salePrice ? Number(product.salePrice) : null,
       stock: product.stock,
@@ -143,7 +150,7 @@ export default async function ProductPage({ params }: PageProps) {
           <span className="text-gray-900">{product.name}</span>
         </nav>
 
-        <div className="grid lg:grid-cols-2 gap-10">
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
           {/* Images */}
           <ProductImageGallery
             mainImage={product.mainImage}
@@ -329,7 +336,7 @@ function ProductTabs({
         <section className="mb-8">
           <h2 className="text-xl font-bold text-gray-900 mb-4">商品介紹</h2>
           <div
-            className="prose prose-sm max-w-none text-gray-600"
+            className="prose prose-sm max-w-none text-gray-600 [&_iframe]:max-w-full"
             dangerouslySetInnerHTML={{ __html: renderContent(product.description) }}
           />
         </section>
