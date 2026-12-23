@@ -329,15 +329,20 @@ function ProductTabs({
     { label: "認證", value: product.certification },
   ].filter((s) => s.value);
 
+  // Imported product descriptions can contain outdated copies of the page's schema.
+  const description = renderContent(product.description)
+    .replace(/<script\s+type\s*=\s*(['"])application\/ld\+json\1\s*>[\s\S]*?<\/script\s*>/gi, "")
+    .trim();
+
   return (
     <div>
       {/* Description */}
-      {product.description && (
+      {description && (
         <section className="mb-8">
           <h2 className="text-xl font-bold text-gray-900 mb-4">商品介紹</h2>
           <div
             className="prose prose-sm max-w-none text-gray-600 [&_iframe]:max-w-full"
-            dangerouslySetInnerHTML={{ __html: renderContent(product.description) }}
+            dangerouslySetInnerHTML={{ __html: description }}
           />
         </section>
       )}
